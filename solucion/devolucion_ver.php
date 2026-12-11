@@ -3,7 +3,7 @@ require __DIR__ . '/seguridad.php';
 // PRÁCTICA «Securiza tu CRUD» · Devoluciones · detalle (versión SEGURA)
 // ❌ control de acceso roto (IDOR): cualquiera ve cualquier devolución cambiando ?id=
 // ✅ R2: id validado como entero y todas las salidas escapadas con e()
-if (!isset($_SESSION['usuario_id'])) { http_response_code(401); exit('Inicia sesión'); }
+$uid = requiere_login();
 $id = id_o_404($_GET['id'] ?? null);
 $st = pdo()->prepare('SELECT d.*, u.email, p.nombre AS producto, l.precio_cent
                       FROM devoluciones d JOIN usuarios u ON u.id = d.usuario_id

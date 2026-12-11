@@ -148,6 +148,25 @@ function csrf_verificar(): bool
         && hash_equals($_SESSION['csrf'], $_POST['csrf']);
 }
 
+// Corta con 419 si la petición POST no trae el token de la sesión.
+function exigir_csrf(): void
+{
+    if (!csrf_verificar()) {
+        registrar_evento('csrf_rechazado', ['uri' => $_SERVER['REQUEST_URI'] ?? '']);
+        terminar(419, 'La sesión ha caducado o el formulario no es válido. Recarga la página.');
+    }
+}
+
+// Las acciones que modifican datos solo se aceptan por POST: un enlace o un
+// <img src="…"> en otra web hacen GET, así que con GET se responde 405.
+function solo_post(): void
+{
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        header('Allow: POST');
+        terminar(405, 'Método no permitido: esta acción solo se acepta por POST.');
+    }
+}
+
 // --- Listas blancas (UT6 1.x y 3.3) --------------------------------------------------
 // Solo se acepta un valor que esté en la lista; cualquier otra cosa se sustituye por el
 // valor por defecto. Sirve para lo que NO se puede parametrizar (ORDER BY) y para campos

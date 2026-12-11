@@ -1,13 +1,12 @@
 <?php
 require __DIR__ . '/seguridad.php';
 // PRÁCTICA «Securiza tu CRUD» · Devoluciones · alta (versión SEGURA)
-// ❌ sin token CSRF
+// ✅ R3: formulario con token CSRF (419 sin token) y sesión segura
 // ✅ R2: la línea tiene que ser de un pedido del cliente (si no, 404)
 // ✅ R2: unidades entre 1 y las que le quedan por devolver; motivo de 10 a 300 caracteres (422 por campo)
 // ❌ permite pedir varias devoluciones de la misma línea
 // ✅ R2: todas las salidas escapadas con e()
-if (!isset($_SESSION['usuario_id'])) { http_response_code(401); exit('Inicia sesión'); }
-$uid = (int) $_SESSION['usuario_id'];
+$uid = requiere_login();
 
 // Líneas de pedido DEL CLIENTE con las unidades que aún puede devolver
 // (compradas menos las ya pedidas en devoluciones pendientes o aprobadas).
@@ -34,6 +33,7 @@ $cantidadTxt = '1';
 $lineaId = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    exigir_csrf();    // Requisito 3: sin token → 419 antes de tocar nada
     // Línea: entero y de un pedido de este cliente. Si es de otro: 404 (no se confirma que exista).
     $lineaId = entero($_POST['linea'] ?? null, 1, PHP_INT_MAX);
     if ($lineaId === null) {
@@ -77,6 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <h1>Solicitar una devolución</h1>
 <p><?= e($mensaje) ?></p>
 <form method="post">
+  <?= csrf_campo() ?>
   <p>Producto: <select name="linea">
     <?php foreach ($lineas as $l): ?>
       <option value="<?= e($l['id']) ?>"<?= $lineaId === (int) $l['id'] ? ' selected' : '' ?>>

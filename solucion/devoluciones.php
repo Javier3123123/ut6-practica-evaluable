@@ -4,8 +4,8 @@ require __DIR__ . '/seguridad.php';
 // ✅ R1: estado como parámetro (?) y orden con lista blanca ORDENES_DEVOLUCION
 // ❌ el rol se lee de la sesión, no de la base de datos
 // ✅ R2: todas las salidas escapadas con e() (el <script> del motivo se ve como texto)
-// ❌ «Cancelar» es un enlace GET y «Resolver» un formulario sin token (CSRF)
-if (!isset($_SESSION['usuario_id'])) { http_response_code(401); exit('Inicia sesión'); }
+// ✅ R3: «Cancelar» y «Resolver» son formularios POST con token CSRF; sesión segura de seguridad.php
+$uid = requiere_login();
 $esAdmin = ($_SESSION['rol'] ?? '') === 'admin';
 // Requisito 1: estado validado con lista blanca (un valor raro se ignora = «todos»)
 // y ORDER BY elegido de una lista blanca: el usuario nunca escribe SQL.
@@ -19,7 +19,7 @@ $sql = 'SELECT d.id, d.cantidad, d.motivo, d.estado, d.creada_en, u.email, p.nom
         JOIN productos p ON p.id = l.producto_id
         WHERE 1 = 1';
 $params = [];
-if (!$esAdmin) { $sql .= ' AND d.usuario_id = ?'; $params[] = (int) $_SESSION['usuario_id']; }
+if (!$esAdmin) { $sql .= ' AND d.usuario_id = ?'; $params[] = $uid; }
 if ($estado !== '') { $sql .= ' AND d.estado = ?'; $params[] = $estado; }
 $sql .= ' ORDER BY ' . ORDENES_DEVOLUCION[$orden];   // fragmento fijo del servidor, no del usuario
 $st = pdo()->prepare($sql);
@@ -28,6 +28,7 @@ $devoluciones = $st->fetchAll();
 ?>
 <!doctype html><meta charset="utf-8"><title>Devoluciones</title>
 <h1>Devoluciones</h1>
+<form method="post" action="logout.php"><?= csrf_campo() ?><button>Cerrar sesión</button></form>
 <p><a href="devolucion_nueva.php">Solicitar una devolución</a></p>
 <form method="get">
   <!-- Las opciones salen de las mismas listas blancas que valida el servidor -->
@@ -58,9 +59,15 @@ $devoluciones = $st->fetchAll();
     <td><?= e($d['estado']) ?></td>
     <td>
       <?php if ($d['estado'] === 'pendiente'): ?>
-        <a href="devolucion_cancelar.php?id=<?= e($d['id']) ?>">Cancelar</a>
+        <!-- Requisito 3: cancelar ya no es un enlace GET, sino un POST con token CSRF -->
+        <form method="post" action="devolucion_cancelar.php" style="display:inline">
+          <?= csrf_campo() ?>
+          <input type="hidden" name="id" value="<?= e($d['id']) ?>">
+          <button>Cancelar</button>
+        </form>
         <?php if ($esAdmin): ?>
           <form method="post" action="devolucion_resolver.php" style="display:inline">
+            <?= csrf_campo() ?>
             <input type="hidden" name="id" value="<?= e($d['id']) ?>">
             <button name="decision" value="aprobada">Aprobar</button>
             <button name="decision" value="rechazada">Rechazar</button>
