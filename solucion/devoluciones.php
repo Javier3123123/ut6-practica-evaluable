@@ -1,18 +1,18 @@
 <?php
 require __DIR__ . '/seguridad.php';
-// PRÁCTICA «Securiza tu CRUD» · Devoluciones · listado (versión INICIAL, vulnerable A PROPÓSITO)
+// PRÁCTICA «Securiza tu CRUD» · Devoluciones · listado (versión SEGURA)
 // ✅ R1: estado como parámetro (?) y orden con lista blanca ORDENES_DEVOLUCION
-// ❌ el rol se lee de la sesión, no de la base de datos
+// ✅ R5: el rol se lee de la base de datos (es_admin), no de $_SESSION
 // ✅ R2: todas las salidas escapadas con e() (el <script> del motivo se ve como texto)
 // ✅ R3: «Cancelar» y «Resolver» son formularios POST con token CSRF; sesión segura de seguridad.php
 $uid = requiere_login();
-$esAdmin = ($_SESSION['rol'] ?? '') === 'admin';
+$esAdmin = es_admin($uid);   // Requisito 5: el cliente ve solo las suyas; el admin, todas
 // Requisito 1: estado validado con lista blanca (un valor raro se ignora = «todos»)
 // y ORDER BY elegido de una lista blanca: el usuario nunca escribe SQL.
 $estado = lista_blanca($_GET['estado'] ?? '', ESTADOS_DEVOLUCION, '');
 $orden  = lista_blanca($_GET['orden'] ?? '', array_keys(ORDENES_DEVOLUCION), 'recientes');
 
-$sql = 'SELECT d.id, d.cantidad, d.motivo, d.estado, d.creada_en, u.email, p.nombre AS producto
+$sql = 'SELECT d.id, d.usuario_id, d.cantidad, d.motivo, d.estado, d.creada_en, u.email, p.nombre AS producto
         FROM devoluciones d
         JOIN usuarios u ON u.id = d.usuario_id
         JOIN lineas_pedido l ON l.id = d.linea_id
@@ -21,7 +21,7 @@ $sql = 'SELECT d.id, d.cantidad, d.motivo, d.estado, d.creada_en, u.email, p.nom
 $params = [];
 if (!$esAdmin) { $sql .= ' AND d.usuario_id = ?'; $params[] = $uid; }
 if ($estado !== '') { $sql .= ' AND d.estado = ?'; $params[] = $estado; }
-$sql .= ' ORDER BY ' . ORDENES_DEVOLUCION[$orden];   // fragmento fijo del servidor, no del usuario
+$sql .= ' ORDER BY ' . ORDENES_DEVOLUCION[$orden][1];   // fragmento fijo del servidor, no del usuario
 $st = pdo()->prepare($sql);
 $st->execute($params);
 $devoluciones = $st->fetchAll();
@@ -39,7 +39,7 @@ $devoluciones = $st->fetchAll();
     <?php endforeach; ?>
   </select>
   Orden: <select name="orden">
-    <?php foreach (['recientes' => 'más recientes', 'producto' => 'producto', 'estado' => 'estado'] as $clave => $texto): ?>
+    <?php foreach (ORDENES_DEVOLUCION as $clave => [$texto]): ?>
       <option value="<?= e($clave) ?>"<?= $clave === $orden ? ' selected' : '' ?>><?= e($texto) ?></option>
     <?php endforeach; ?>
   </select>
@@ -59,12 +59,15 @@ $devoluciones = $st->fetchAll();
     <td><?= e($d['estado']) ?></td>
     <td>
       <?php if ($d['estado'] === 'pendiente'): ?>
-        <!-- Requisito 3: cancelar ya no es un enlace GET, sino un POST con token CSRF -->
-        <form method="post" action="devolucion_cancelar.php" style="display:inline">
-          <?= csrf_campo() ?>
-          <input type="hidden" name="id" value="<?= e($d['id']) ?>">
-          <button>Cancelar</button>
-        </form>
+        <?php if ((int) $d['usuario_id'] === $uid): ?>
+          <!-- Requisito 3: cancelar ya no es un enlace GET, sino un POST con token CSRF.
+               Requisito 5: solo se ofrece al propietario (y el servidor lo vuelve a comprobar). -->
+          <form method="post" action="devolucion_cancelar.php" style="display:inline">
+            <?= csrf_campo() ?>
+            <input type="hidden" name="id" value="<?= e($d['id']) ?>">
+            <button>Cancelar</button>
+          </form>
+        <?php endif; ?>
         <?php if ($esAdmin): ?>
           <form method="post" action="devolucion_resolver.php" style="display:inline">
             <?= csrf_campo() ?>

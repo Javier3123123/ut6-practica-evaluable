@@ -81,7 +81,7 @@ function pdo(): PDO
 {
     static $pdo = null;
     if ($pdo === null) {
-        $dsn = sprintf('mysql:host=%s;dbname=%s;charset=utf8mb4', env('DB_HOST'), env('DB_NAME'));
+        $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', env('DB_HOST'), (int) env('DB_PORT'), env('DB_NAME'));
         $pdo = new PDO($dsn, env('DB_USER'), env('DB_PASS'), [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
@@ -229,10 +229,11 @@ function traducir_error_bd(PDOException $ex): ?array
 
 // Órdenes del listado: el usuario elige una CLAVE; el fragmento SQL lo pone el servidor.
 // Un ORDER BY no admite parámetros (?), por eso se usa esta lista blanca.
+// clave => [texto del desplegable, fragmento ORDER BY]. Añadir un orden = añadir una línea.
 const ORDENES_DEVOLUCION = [
-    'recientes' => 'd.creada_en DESC, d.id DESC',
-    'producto'  => 'p.nombre ASC, d.id DESC',
-    'estado'    => 'd.estado ASC, d.id DESC',
+    'recientes' => ['más recientes', 'd.creada_en DESC, d.id DESC'],
+    'producto'  => ['producto',      'p.nombre ASC, d.id DESC'],
+    'estado'    => ['estado',        'd.estado ASC, d.id DESC'],
 ];
 
 // --- Autenticación ---------------------------------------------------------------
@@ -243,4 +244,42 @@ function requiere_login(): int
         terminar(401, 'Inicia sesión.');
     }
     return (int) $_SESSION['usuario_id'];
+}
+
+// --- Autorización (requisito 5, E8) -------------------------------------------------
+// El rol se lee de la BASE DE DATOS en cada petición, nunca de $_SESSION: si a alguien
+// le quitan el rol de admin, deja de serlo al instante, y no se puede «fabricar» en la sesión.
+function es_admin(int $uid): bool
+{
+    static $cache = [];                    // una consulta por petición como mucho
+    if (!isset($cache[$uid])) {
+        $st = pdo()->prepare('SELECT rol FROM usuarios WHERE id = ?');
+        $st->execute([$uid]);
+        $cache[$uid] = $st->fetchColumn() === 'admin';
+    }
+    return $cache[$uid];
+}
+
+// Solo administración: si no lo es, 403 y queda en el registro.
+function exigir_admin(int $uid): void
+{
+    if (!es_admin($uid)) {
+        registrar_evento('acceso_denegado_admin', ['uri' => $_SERVER['REQUEST_URI'] ?? '']);
+        terminar(403, 'Solo administración.');
+    }
+}
+
+// Autorización por objeto: si el recurso no es del usuario (y no es admin cuando se
+// permite), 404 como si no existiera — así no se confirma qué ids existen — y se registra
+// el intento (un IDOR suele ser alguien recorriendo ids).
+function exigir_propietario(?array $recurso, int $uid, string $tipo, int $id, bool $adminPuede = false): array
+{
+    $esSuyo = $recurso && (int) $recurso['usuario_id'] === $uid;
+    if (!$esSuyo && !($recurso && $adminPuede && es_admin($uid))) {
+        if ($recurso) {
+            registrar_evento('idor_bloqueado', ['recurso' => $tipo, 'id' => $id, 'propietario' => (int) $recurso['usuario_id']]);
+        }
+        terminar(404, 'No existe.');
+    }
+    return $recurso;
 }

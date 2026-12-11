@@ -1,7 +1,7 @@
 <?php
 require __DIR__ . '/seguridad.php';
 // PRÁCTICA «Securiza tu CRUD» · Devoluciones · detalle (versión SEGURA)
-// ❌ control de acceso roto (IDOR): cualquiera ve cualquier devolución cambiando ?id=
+// ✅ R5: autorización por objeto: solo el propietario o un admin (404 + registro si no)
 // ✅ R2: id validado como entero y todas las salidas escapadas con e()
 $uid = requiere_login();
 $id = id_o_404($_GET['id'] ?? null);
@@ -10,8 +10,9 @@ $st = pdo()->prepare('SELECT d.*, u.email, p.nombre AS producto, l.precio_cent
                       JOIN lineas_pedido l ON l.id = d.linea_id JOIN productos p ON p.id = l.producto_id
                       WHERE d.id = ?');
 $st->execute([$id]);
-$d = $st->fetch();
-if (!$d) { terminar(404, 'No existe.'); }
+// Requisito 5: el cliente solo ve las suyas; el admin (rol leído de la BD) ve todas.
+// Ana con ?id=1 (de Luis) → 404 y línea «idor_bloqueado» en data/seguridad.log.
+$d = exigir_propietario($st->fetch() ?: null, $uid, 'devolucion', $id, adminPuede: true);
 // Importe en céntimos (enteros): sin errores de redondeo de float hasta el formateo final.
 $reembolso = number_format($d['cantidad'] * $d['precio_cent'] / 100, 2, ',', '.');
 ?>

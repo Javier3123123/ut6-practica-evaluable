@@ -1,14 +1,14 @@
 <?php
 require __DIR__ . '/seguridad.php';
 // PRÁCTICA «Securiza tu CRUD» · Devoluciones · aprobar o rechazar (versión SEGURA)
-// ✅ R3: solo POST y con token CSRF; ❌ el rol se lee de la sesión
+// ✅ R3: solo POST y con token CSRF; ✅ R5: solo admin, con el rol leído de la BD (403)
 // ✅ R1/R2: decisión en sentencia preparada y validada con lista blanca (422); id validado
 // ✅ R4: estado + stock + dos cuentas + movimiento en UNA transacción, con rollBack en el catch
 // ✅ R4: solo se resuelve si sigue pendiente: aprobar dos veces → 409 y un solo movimiento
 $uid = requiere_login();
 solo_post();      // Requisito 3: resolver modifica datos → solo POST (405)
 exigir_csrf();    // y con el token de la sesión (419)
-if (($_SESSION['rol'] ?? '') !== 'admin') { http_response_code(403); exit('Solo administración'); }
+exigir_admin($uid);   // Requisito 5: rol leído de la BD, no de $_SESSION (403 + registro)
 $id = id_o_404($_POST['id'] ?? null);
 // Requisito 2: solo «aprobada» o «rechazada»; cualquier otro valor (p. ej. «cancelada» o «x») → 422.
 $decision = lista_blanca($_POST['decision'] ?? null, DECISIONES_DEVOLUCION);
