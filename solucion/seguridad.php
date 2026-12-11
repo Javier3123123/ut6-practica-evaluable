@@ -148,6 +148,27 @@ function csrf_verificar(): bool
         && hash_equals($_SESSION['csrf'], $_POST['csrf']);
 }
 
+// --- Listas blancas (UT6 1.x y 3.3) --------------------------------------------------
+// Solo se acepta un valor que esté en la lista; cualquier otra cosa se sustituye por el
+// valor por defecto. Sirve para lo que NO se puede parametrizar (ORDER BY) y para campos
+// con un conjunto cerrado de valores (estado, decisión).
+function lista_blanca(mixed $valor, array $permitidos, ?string $defecto = null): ?string
+{
+    return is_string($valor) && in_array($valor, $permitidos, true) ? $valor : $defecto;
+}
+
+// --- Devoluciones: valores permitidos ---------------------------------------------------
+// Los mismos que exige el CHECK de bd/04_restricciones_devoluciones.sql.
+const ESTADOS_DEVOLUCION = ['pendiente', 'aprobada', 'rechazada', 'cancelada'];
+
+// Órdenes del listado: el usuario elige una CLAVE; el fragmento SQL lo pone el servidor.
+// Un ORDER BY no admite parámetros (?), por eso se usa esta lista blanca.
+const ORDENES_DEVOLUCION = [
+    'recientes' => 'd.creada_en DESC, d.id DESC',
+    'producto'  => 'p.nombre ASC, d.id DESC',
+    'estado'    => 'd.estado ASC, d.id DESC',
+];
+
 // --- Autenticación ---------------------------------------------------------------
 // Devuelve el id del usuario con sesión iniciada o corta con 401.
 function requiere_login(): int

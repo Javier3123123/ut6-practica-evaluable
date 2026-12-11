@@ -9,7 +9,9 @@ if (($_SESSION['rol'] ?? '') !== 'admin') { http_response_code(403); exit('Solo 
 $id       = (int) ($_POST['id'] ?? 0);
 $decision = $_POST['decision'] ?? '';
 $pdo = pdo();
-$pdo->exec("UPDATE devoluciones SET estado = '$decision', resuelta_por = {$_SESSION['usuario_id']}, resuelta_en = NOW() WHERE id = $id");
+// Requisito 1: sentencia preparada; ni la decisión ni el id se concatenan en el SQL.
+$pdo->prepare('UPDATE devoluciones SET estado = ?, resuelta_por = ?, resuelta_en = NOW() WHERE id = ?')
+    ->execute([$decision, $_SESSION['usuario_id'], $id]);
 
 if ($decision === 'aprobada') {
     $st = $pdo->prepare('SELECT d.usuario_id, d.cantidad, l.producto_id, l.precio_cent

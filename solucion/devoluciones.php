@@ -1,25 +1,30 @@
 <?php
 require __DIR__ . '/seguridad.php';
 // PRÁCTICA «Securiza tu CRUD» · Devoluciones · listado (versión INICIAL, vulnerable A PROPÓSITO)
-// ❌ estado y orden concatenados en el SQL (inyección SQL)
+// ✅ R1: estado como parámetro (?) y orden con lista blanca ORDENES_DEVOLUCION
 // ❌ el rol se lee de la sesión, no de la base de datos
 // ❌ el motivo y el email se imprimen sin escapar (XSS almacenado)
 // ❌ «Cancelar» es un enlace GET y «Resolver» un formulario sin token (CSRF)
 if (!isset($_SESSION['usuario_id'])) { http_response_code(401); exit('Inicia sesión'); }
 $esAdmin = ($_SESSION['rol'] ?? '') === 'admin';
-$estado = $_GET['estado'] ?? '';
-$orden  = $_GET['orden'] ?? 'd.creada_en DESC';
+// Requisito 1: estado validado con lista blanca (un valor raro se ignora = «todos»)
+// y ORDER BY elegido de una lista blanca: el usuario nunca escribe SQL.
+$estado = lista_blanca($_GET['estado'] ?? '', ESTADOS_DEVOLUCION, '');
+$orden  = lista_blanca($_GET['orden'] ?? '', array_keys(ORDENES_DEVOLUCION), 'recientes');
 
-$sql = "SELECT d.id, d.cantidad, d.motivo, d.estado, d.creada_en, u.email, p.nombre AS producto
+$sql = 'SELECT d.id, d.cantidad, d.motivo, d.estado, d.creada_en, u.email, p.nombre AS producto
         FROM devoluciones d
         JOIN usuarios u ON u.id = d.usuario_id
         JOIN lineas_pedido l ON l.id = d.linea_id
         JOIN productos p ON p.id = l.producto_id
-        WHERE 1 = 1";
-if (!$esAdmin) $sql .= ' AND d.usuario_id = ' . $_SESSION['usuario_id'];
-if ($estado !== '') $sql .= " AND d.estado = '$estado'";
-$sql .= " ORDER BY $orden";
-$devoluciones = pdo()->query($sql)->fetchAll();
+        WHERE 1 = 1';
+$params = [];
+if (!$esAdmin) { $sql .= ' AND d.usuario_id = ?'; $params[] = (int) $_SESSION['usuario_id']; }
+if ($estado !== '') { $sql .= ' AND d.estado = ?'; $params[] = $estado; }
+$sql .= ' ORDER BY ' . ORDENES_DEVOLUCION[$orden];   // fragmento fijo del servidor, no del usuario
+$st = pdo()->prepare($sql);
+$st->execute($params);
+$devoluciones = $st->fetchAll();
 ?>
 <!doctype html><meta charset="utf-8"><title>Devoluciones</title>
 <h1>Devoluciones</h1>
@@ -29,7 +34,7 @@ $devoluciones = pdo()->query($sql)->fetchAll();
     <option value="">todos</option><option>pendiente</option><option>aprobada</option><option>rechazada</option><option>cancelada</option>
   </select>
   Orden: <select name="orden">
-    <option value="d.creada_en DESC">más recientes</option><option value="p.nombre">producto</option><option value="d.estado">estado</option>
+    <option value="recientes">más recientes</option><option value="producto">producto</option><option value="estado">estado</option>
   </select>
   <button>Filtrar</button>
 </form>
