@@ -157,9 +157,31 @@ function lista_blanca(mixed $valor, array $permitidos, ?string $defecto = null):
     return is_string($valor) && in_array($valor, $permitidos, true) ? $valor : $defecto;
 }
 
+// --- Validación de enteros ------------------------------------------------------------
+// Devuelve el entero si es un número entero dentro del rango; si no, null.
+// ("3abc", "-3", "1.5" o un array no pasan).
+function entero(mixed $valor, int $min, int $max): ?int
+{
+    $n = filter_var($valor, FILTER_VALIDATE_INT, ['options' => ['min_range' => $min, 'max_range' => $max]]);
+    return $n === false ? null : $n;
+}
+
+// Id de una URL o formulario: entero positivo o 404 (no se distingue «mal formado» de «no existe»).
+function id_o_404(mixed $valor): int
+{
+    return entero($valor, 1, PHP_INT_MAX) ?? terminar(404, 'No existe.');
+}
+
 // --- Devoluciones: valores permitidos ---------------------------------------------------
 // Los mismos que exige el CHECK de bd/04_restricciones_devoluciones.sql.
 const ESTADOS_DEVOLUCION = ['pendiente', 'aprobada', 'rechazada', 'cancelada'];
+
+// Lo único que puede decidir el administrador al resolver.
+const DECISIONES_DEVOLUCION = ['aprobada', 'rechazada'];
+
+// Longitud del motivo (igual que el CHECK de bd/04).
+const MOTIVO_MIN = 10;
+const MOTIVO_MAX = 300;
 
 // Órdenes del listado: el usuario elige una CLAVE; el fragmento SQL lo pone el servidor.
 // Un ORDER BY no admite parámetros (?), por eso se usa esta lista blanca.

@@ -3,7 +3,7 @@ require __DIR__ . '/seguridad.php';
 // PRÁCTICA «Securiza tu CRUD» · Devoluciones · listado (versión INICIAL, vulnerable A PROPÓSITO)
 // ✅ R1: estado como parámetro (?) y orden con lista blanca ORDENES_DEVOLUCION
 // ❌ el rol se lee de la sesión, no de la base de datos
-// ❌ el motivo y el email se imprimen sin escapar (XSS almacenado)
+// ✅ R2: todas las salidas escapadas con e() (el <script> del motivo se ve como texto)
 // ❌ «Cancelar» es un enlace GET y «Resolver» un formulario sin token (CSRF)
 if (!isset($_SESSION['usuario_id'])) { http_response_code(401); exit('Inicia sesión'); }
 $esAdmin = ($_SESSION['rol'] ?? '') === 'admin';
@@ -30,31 +30,38 @@ $devoluciones = $st->fetchAll();
 <h1>Devoluciones</h1>
 <p><a href="devolucion_nueva.php">Solicitar una devolución</a></p>
 <form method="get">
+  <!-- Las opciones salen de las mismas listas blancas que valida el servidor -->
   Estado: <select name="estado">
-    <option value="">todos</option><option>pendiente</option><option>aprobada</option><option>rechazada</option><option>cancelada</option>
+    <option value="">todos</option>
+    <?php foreach (ESTADOS_DEVOLUCION as $op): ?>
+      <option<?= $op === $estado ? ' selected' : '' ?>><?= e($op) ?></option>
+    <?php endforeach; ?>
   </select>
   Orden: <select name="orden">
-    <option value="recientes">más recientes</option><option value="producto">producto</option><option value="estado">estado</option>
+    <?php foreach (['recientes' => 'más recientes', 'producto' => 'producto', 'estado' => 'estado'] as $clave => $texto): ?>
+      <option value="<?= e($clave) ?>"<?= $clave === $orden ? ' selected' : '' ?>><?= e($texto) ?></option>
+    <?php endforeach; ?>
   </select>
   <button>Filtrar</button>
 </form>
-<p>Filtro: <?= $estado ?></p>
+<p>Filtro: <?= e($estado === '' ? 'todos' : $estado) ?></p>
 <table border="1" cellpadding="4">
   <tr><th>N.º</th><th>Cliente</th><th>Producto</th><th>Uds.</th><th>Motivo</th><th>Estado</th><th></th></tr>
   <?php foreach ($devoluciones as $d): ?>
   <tr>
-    <td><a href="devolucion_ver.php?id=<?= $d['id'] ?>"><?= $d['id'] ?></a></td>
-    <td><?= $d['email'] ?></td>
-    <td><?= $d['producto'] ?></td>
-    <td><?= $d['cantidad'] ?></td>
-    <td><?= $d['motivo'] ?></td>
-    <td><?= $d['estado'] ?></td>
+    <!-- Requisito 2: TODO lo que viene de la BD se escapa (el motivo de Luis lleva un <script>) -->
+    <td><a href="devolucion_ver.php?id=<?= e($d['id']) ?>"><?= e($d['id']) ?></a></td>
+    <td><?= e($d['email']) ?></td>
+    <td><?= e($d['producto']) ?></td>
+    <td><?= e($d['cantidad']) ?></td>
+    <td><?= e($d['motivo']) ?></td>
+    <td><?= e($d['estado']) ?></td>
     <td>
       <?php if ($d['estado'] === 'pendiente'): ?>
-        <a href="devolucion_cancelar.php?id=<?= $d['id'] ?>">Cancelar</a>
+        <a href="devolucion_cancelar.php?id=<?= e($d['id']) ?>">Cancelar</a>
         <?php if ($esAdmin): ?>
           <form method="post" action="devolucion_resolver.php" style="display:inline">
-            <input type="hidden" name="id" value="<?= $d['id'] ?>">
+            <input type="hidden" name="id" value="<?= e($d['id']) ?>">
             <button name="decision" value="aprobada">Aprobar</button>
             <button name="decision" value="rechazada">Rechazar</button>
           </form>

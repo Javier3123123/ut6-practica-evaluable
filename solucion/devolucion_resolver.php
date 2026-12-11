@@ -2,12 +2,16 @@
 require __DIR__ . '/seguridad.php';
 // PRÁCTICA «Securiza tu CRUD» · Devoluciones · aprobar o rechazar (versión INICIAL, vulnerable A PROPÓSITO)
 // ❌ sin token CSRF; ❌ el rol se lee de la sesión
-// ❌ la decisión se guarda tal cual llega (inyección SQL y valores fuera de la lista)
+// ✅ R1/R2: decisión en sentencia preparada y validada con lista blanca (422); id validado
 // ❌ cuatro escrituras sin transacción: si una falla, el dinero o el stock quedan a medias
 // ❌ no comprueba que siga pendiente: aprobar dos veces reembolsa dos veces
 if (($_SESSION['rol'] ?? '') !== 'admin') { http_response_code(403); exit('Solo administración'); }
-$id       = (int) ($_POST['id'] ?? 0);
-$decision = $_POST['decision'] ?? '';
+$id = id_o_404($_POST['id'] ?? null);
+// Requisito 2: solo «aprobada» o «rechazada»; cualquier otro valor (p. ej. «cancelada» o «x») → 422.
+$decision = lista_blanca($_POST['decision'] ?? null, DECISIONES_DEVOLUCION);
+if ($decision === null) {
+    terminar(422, 'Decisión no válida: debe ser aprobada o rechazada.');
+}
 $pdo = pdo();
 // Requisito 1: sentencia preparada; ni la decisión ni el id se concatenan en el SQL.
 $pdo->prepare('UPDATE devoluciones SET estado = ?, resuelta_por = ?, resuelta_en = NOW() WHERE id = ?')
