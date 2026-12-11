@@ -4,7 +4,7 @@ require __DIR__ . '/seguridad.php';
 // ✅ R3: formulario con token CSRF (419 sin token) y sesión segura
 // ✅ R2: la línea tiene que ser de un pedido del cliente (si no, 404)
 // ✅ R2: unidades entre 1 y las que le quedan por devolver; motivo de 10 a 300 caracteres (422 por campo)
-// ❌ permite pedir varias devoluciones de la misma línea
+// ✅ R4: una sola solicitud pendiente por línea (UNIQUE de bd/04, error traducido → 409)
 // ✅ R2: todas las salidas escapadas con e()
 $uid = requiere_login();
 
@@ -63,13 +63,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($errores) {
         http_response_code(422);                          // datos con formato correcto pero no válidos
     } else {
-        pdo()->prepare('INSERT INTO devoluciones (linea_id, usuario_id, cantidad, motivo) VALUES (?, ?, ?, ?)')
-             ->execute([$lineaId, $uid, $cantidad, $motivo]);
-        registrar_evento('devolucion_creada', ['id' => (int) pdo()->lastInsertId(), 'linea' => $lineaId]);
-        $mensaje = 'Solicitud n.º ' . pdo()->lastInsertId() . ' registrada.';
-        $lineas = lineas_del_cliente($uid);              // actualiza las unidades que quedan
-        $motivo = '';
-        $cantidadTxt = '1';
+        try {
+            pdo()->prepare('INSERT INTO devoluciones (linea_id, usuario_id, cantidad, motivo) VALUES (?, ?, ?, ?)')
+                 ->execute([$lineaId, $uid, $cantidad, $motivo]);
+            registrar_evento('devolucion_creada', ['id' => (int) pdo()->lastInsertId(), 'linea' => $lineaId]);
+            $mensaje = 'Solicitud n.º ' . pdo()->lastInsertId() . ' registrada.';
+            $lineas = lineas_del_cliente($uid);          // actualiza las unidades que quedan
+            $motivo = '';
+            $cantidadTxt = '1';
+        } catch (PDOException $ex) {
+            // Requisito 4: si salta una restricción de bd/04 (p. ej. ya hay una pendiente de
+            // esta línea), el usuario ve un mensaje claro en su campo, no el error de MySQL.
+            $t = traducir_error_bd($ex) ?? throw $ex;
+            http_response_code($t[0]);
+            $errores[$t[1]] = $t[2];
+        }
     }
 }
 ?>

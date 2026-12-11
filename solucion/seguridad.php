@@ -202,6 +202,31 @@ const DECISIONES_DEVOLUCION = ['aprobada', 'rechazada'];
 const MOTIVO_MIN = 10;
 const MOTIVO_MAX = 300;
 
+// --- Errores de la base de datos traducidos (requisito 4) -----------------------------
+// Las restricciones de bd/04 tienen nombre: se busca en el mensaje de MySQL/MariaDB y se
+// devuelve [código HTTP, campo, mensaje para el usuario]. El mensaje técnico va al log,
+// nunca a la pantalla. Si no es una restricción conocida, null (el llamador la relanza → 500).
+function traducir_error_bd(PDOException $ex): ?array
+{
+    $conocidas = [
+        'chk_devoluciones_cantidad'       => [422, 'cantidad', 'Las unidades deben ser al menos 1.'],
+        'chk_devoluciones_estado'         => [422, 'estado',   'Estado de la devolución no permitido.'],
+        'chk_devoluciones_motivo'         => [422, 'motivo',   'El motivo debe tener entre ' . MOTIVO_MIN . ' y ' . MOTIVO_MAX . ' caracteres.'],
+        'uq_devoluciones_linea_pendiente' => [409, 'linea',    'Ya tienes una solicitud pendiente para este producto. Espera a que se resuelva o cancélala.'],
+        'referencia'                      => [409, 'id',       'Esta devolución ya se había reembolsado.'],
+    ];
+    if (($ex->errorInfo[0] ?? $ex->getCode()) !== '23000') {   // 23000 = violación de integridad
+        return null;
+    }
+    foreach ($conocidas as $nombre => $traduccion) {
+        if (str_contains($ex->getMessage(), $nombre)) {
+            registrar_evento('restriccion_bd', ['restriccion' => $nombre]);
+            return $traduccion;
+        }
+    }
+    return null;
+}
+
 // Órdenes del listado: el usuario elige una CLAVE; el fragmento SQL lo pone el servidor.
 // Un ORDER BY no admite parámetros (?), por eso se usa esta lista blanca.
 const ORDENES_DEVOLUCION = [
