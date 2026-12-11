@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ej01 · Marcador de baloncesto</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .marcador{display:grid;grid-template-columns:1fr 1fr;gap:1rem;text-align:center}
+    .equipo{border:2px solid #c5d0d8;border-radius:10px;padding:1rem}
+    .equipo.gana{border-color:#0a7d6b;background:#e6f4f1}
+    .puntos{font-size:3rem;font-weight:700;margin:.2rem 0}
+    .equipo button{margin:.15rem}
+    .acciones{margin-top:1rem;display:flex;gap:.5rem}
+  </style>
+</head>
+<body>
+  <h1>Marcador de baloncesto</h1>
+  <div class="marcador">
+    <section class="equipo" id="equipo-local">
+      <h2>Local</h2>
+      <p class="puntos" id="puntos-local">0</p>
+      <button data-equipo="local" data-puntos="1">+1</button>
+      <button data-equipo="local" data-puntos="2">+2</button>
+      <button data-equipo="local" data-puntos="3">+3</button>
+    </section>
+    <section class="equipo" id="equipo-visitante">
+      <h2>Visitante</h2>
+      <p class="puntos" id="puntos-visitante">0</p>
+      <button data-equipo="visitante" data-puntos="1">+1</button>
+      <button data-equipo="visitante" data-puntos="2">+2</button>
+      <button data-equipo="visitante" data-puntos="3">+3</button>
+    </section>
+  </div>
+  <div class="acciones">
+    <button id="deshacer">Deshacer</button>
+    <button id="reiniciar">Reiniciar</button>
+  </div>
+  <p id="aviso" role="status"></p>
+  <script src="script.js"></script>
+</body>
+</html>

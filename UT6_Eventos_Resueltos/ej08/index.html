@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ej08 · Centro de avisos</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    #modulos{display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0}
+    #lista{padding-left:1.2rem}
+    #primera{background:#e6f4f1;padding:.5rem;border-radius:6px;min-height:1.5rem}
+    .oculto-visual{position:absolute;left:-9999px}
+  </style>
+</head>
+<body>
+  <h1>Centro de avisos</h1>
+  <div id="modulos">
+    <button data-tipo="info" data-texto="Nuevo mensaje recibido">Módulo mensajes</button>
+    <button data-tipo="alerta" data-texto="Pago pendiente">Módulo pagos</button>
+    <button data-tipo="ok" data-texto="Copia de seguridad completada">Módulo copias</button>
+  </div>
+  <button id="alternar">Silenciar avisos</button>
+  <p>Avisos recibidos: <strong id="contador">0</strong></p>
+  <p id="primera"></p>
+  <ul id="lista"></ul>
+  <div id="vivo" class="oculto-visual" aria-live="polite"></div>
+  <script src="script.js"></script>
+</body>
+</html>

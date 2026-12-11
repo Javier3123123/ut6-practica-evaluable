@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ej07 · Preguntas frecuentes en acordeón</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    #faq h3{margin:0}
+    .pregunta{width:100%;text-align:left;display:flex;justify-content:space-between;border-radius:0;border-width:0 0 1px;padding:.8rem .4rem}
+    /* El CSS lee aria-expanded: el signo cambia sin tocar nada más */
+    .pregunta::after{content:"+";font-weight:700}
+    .pregunta[aria-expanded="true"]::after{content:"−"}
+    .panel{padding:.6rem .4rem 1rem}
+    .opcion{margin:1rem 0}
+  </style>
+</head>
+<body>
+  <h1>Preguntas frecuentes</h1>
+  <label class="opcion"><input type="checkbox" id="soloUna"> Solo una respuesta abierta</label>
+  <div id="faq">
+    <h3><button class="pregunta" id="p1" aria-expanded="false" aria-controls="r1">¿Cómo me registro?</button></h3>
+    <div class="panel" id="r1" role="region" aria-labelledby="p1" hidden>Pulsa «Crear cuenta» y rellena el formulario con tu correo.</div>
+    <h3><button class="pregunta" id="p2" aria-expanded="false" aria-controls="r2">¿Puedo cambiar mi contraseña?</button></h3>
+    <div class="panel" id="r2" role="region" aria-labelledby="p2" hidden>Sí, desde Ajustes → Seguridad.</div>
+    <h3><button class="pregunta" id="p3" aria-expanded="false" aria-controls="r3">¿Cómo contacto con soporte?</button></h3>
+    <div class="panel" id="r3" role="region" aria-labelledby="p3" hidden>Escribe a soporte@ejemplo.es y responderemos en 24 horas.</div>
+    <h3><button class="pregunta" id="p4" aria-expanded="false" aria-controls="r4">¿Puedo borrar mi cuenta?</button></h3>
+    <div class="panel" id="r4" role="region" aria-labelledby="p4" hidden>Sí, desde Ajustes → Cuenta → Eliminar cuenta.</div>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>

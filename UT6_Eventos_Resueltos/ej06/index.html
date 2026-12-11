@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ej06 · Autoguardado de apuntes</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    textarea{width:100%;box-sizing:border-box}
+    .datos{display:flex;gap:2rem;margin:.8rem 0}
+  </style>
+</head>
+<body>
+  <h1>Autoguardado de apuntes</h1>
+  <label for="apuntes">Apuntes</label>
+  <textarea id="apuntes" rows="8"></textarea>
+  <div class="datos">
+    <span>Pulsaciones: <strong id="pulsaciones">0</strong></span>
+    <span>Guardados: <strong id="guardados">0</strong></span>
+  </div>
+  <p id="estado" role="status">Sin cambios.</p>
+  <button id="guardarAhora">Guardar ahora</button>
+  <script src="script.js"></script>
+</body>
+</html>

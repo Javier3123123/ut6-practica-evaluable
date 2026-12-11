@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ej03 · El recorrido en un menú</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    nav{border:2px solid #1f2d3a;padding:.8rem;border-radius:8px}
+    nav ul{border:2px solid #0a7d6b;padding:.8rem 1.5rem;margin:0;list-style:none;border-radius:8px}
+    nav li{border:2px solid #c98a00;padding:.6rem;border-radius:8px}
+    .opciones{margin:1rem 0;display:grid;gap:.3rem}
+    #registro{background:#f1f4f6;padding:.8rem 2rem;border-radius:8px;font-size:.9rem;min-height:3rem}
+  </style>
+</head>
+<body>
+  <h1>El recorrido en un menú</h1>
+  <nav id="menu">nav
+    <ul id="lista">ul
+      <li id="item">li <a id="enlace" href="https://example.com">enlace (haz clic)</a></li>
+    </ul>
+  </nav>
+  <div class="opciones">
+    <label><input type="checkbox" id="chkCaptura"> Escuchar también en captura</label>
+    <label><input type="checkbox" id="chkDetener"> Detener la propagación en item</label>
+    <div><button id="limpiar">Limpiar registro</button></div>
+  </div>
+  <ol id="registro"></ol>
+  <script src="script.js"></script>
+</body>
+</html>

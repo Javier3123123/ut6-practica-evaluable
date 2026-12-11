@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ej05 · Películas favoritas</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    #peliculas{list-style:none;padding:0}
+    #peliculas li{display:flex;align-items:center;gap:.4rem;padding:.5rem;border-bottom:1px solid #c5d0d8}
+    #peliculas .titulo{flex:1}
+    #peliculas li.fav .titulo{font-weight:700;color:#0a7d6b}
+    button[aria-pressed="true"]{background:#ffe08a}
+    form{display:flex;gap:.5rem}
+  </style>
+</head>
+<body>
+  <h1>Películas favoritas</h1>
+  <form id="formPelicula">
+    <input type="text" id="titulo" placeholder="Título de la película" aria-label="Título" required>
+    <button type="submit">Añadir</button>
+  </form>
+  <p>Favoritas: <strong id="contador">0</strong></p>
+  <ul id="peliculas"></ul>
+  <script src="script.js"></script>
+</body>
+</html>

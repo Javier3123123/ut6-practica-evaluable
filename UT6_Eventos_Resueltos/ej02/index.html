@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ej02 · Panel de eventos del lienzo</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    #lienzo{height:220px;border:2px dashed #8a99a6;border-radius:10px;display:grid;place-items:center;user-select:none;margin:1rem 0}
+    #lienzo.resaltado{background:#fff3c4;border-color:#c98a00}
+    #panel{background:#f1f4f6;border-radius:8px;padding:.8rem 1rem}
+    #panel p{margin:.2rem 0}
+    form{margin-top:1rem;display:flex;gap:.5rem}
+  </style>
+</head>
+<body>
+  <h1>Panel de eventos del lienzo</h1>
+  <div id="lienzo" tabindex="0">Lienzo: mueve el ratón, haz doble clic o Alt + clic</div>
+  <div id="panel">
+    <p>Evento: <strong id="tipo">—</strong></p>
+    <p>Posición en la ventana: <strong id="ventana">—</strong></p>
+    <p>Posición en el lienzo: <strong id="dentro">—</strong></p>
+    <p>Último evento: <strong id="ultimo">—</strong></p>
+    <p>Teclado: <strong id="tecla">—</strong></p>
+  </div>
+  <form id="formBusqueda">
+    <input type="text" id="buscador" placeholder="Buscar…" aria-label="Buscar">
+    <button type="submit">Buscar</button>
+  </form>
+  <p id="resultado" role="status"></p>
+  <script src="script.js"></script>
+</body>
+</html>

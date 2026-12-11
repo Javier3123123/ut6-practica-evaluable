@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ej04 · Reserva de mesa</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .grupo{padding:.6rem;margin:.5rem 0;border:2px solid transparent;border-radius:8px}
+    .grupo.foco{border-color:#0a7d6b;background:#e6f4f1}
+    .grupo label{display:block;font-weight:600}
+    .grupo input,.grupo select,.grupo textarea{width:100%;box-sizing:border-box}
+    #contador.limite{color:#b3261e;font-weight:700}
+    #lista li{margin:.3rem 0}
+  </style>
+</head>
+<body>
+  <h1>Reserva de mesa</h1>
+  <form id="reserva" novalidate>
+    <div class="grupo">
+      <label for="nombre">Nombre</label>
+      <input type="text" id="nombre" maxlength="40">
+      <small><span id="contador">0</span>/40</small>
+    </div>
+    <div class="grupo">
+      <label for="comensales">Comensales</label>
+      <select id="comensales">
+        <option value="1">1</option><option value="2" selected>2</option>
+        <option value="3">3</option><option value="4">4</option>
+        <option value="5">5</option><option value="6">6</option>
+      </select>
+      <small id="mesa"></small>
+    </div>
+    <div class="grupo">
+      <label for="comentarios">Comentarios (Esc para vaciar)</label>
+      <textarea id="comentarios" rows="3"></textarea>
+    </div>
+    <button type="submit">Reservar</button>
+  </form>
+  <h2>Reservas</h2>
+  <ul id="lista"></ul>
+  <script src="script.js"></script>
+</body>
+</html>
