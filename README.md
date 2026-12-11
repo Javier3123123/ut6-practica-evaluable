@@ -1,3 +1,29 @@
+# dwes-ut6 · Javier San Juan
+
+## Práctica evaluable «Securiza tu CRUD» · cómo arrancarla
+
+1. Copia el repositorio en `C:\xampp\htdocs\ut6` y arranca **Apache** y **MySQL** en XAMPP.
+2. phpMyAdmin (usuario root) → pestaña SQL → `bd/01_crear_base_de_datos.sql`. Después, con la base `ut6_seguridad`
+   elegida → Importar, **en este orden**: `bd/02_tablas_y_datos.sql`, `bd/03_practica_devoluciones.sql` y
+   `bd/04_restricciones_devoluciones.sql`. Para volver al principio: 02, 03 y 04 otra vez.
+3. Copia `solucion/.env.example` como `solucion/.env` y pon en `DB_PASS` la clave de `ut6_app` (la de `bd/01`).
+4. Versión segura: `http://localhost/ut6/solucion/login.php` → entra como Ana, Luis o admin → `devoluciones.php`.
+   Versión vulnerable (para atacar): `http://localhost/ut6/inicial/login.php` → `http://localhost/ut6/inicial/devoluciones.php`.
+   El login seguro migra la clave a Argon2id: si después `inicial/login.php` no te deja entrar, importa 02, 03 y 04.
+5. Registro de seguridad: `data/seguridad.log` (no se sube a Git).
+
+| Requisito | Qué se ha hecho | Ficheros |
+|---|---|---|
+| Base | Funciones comunes, sesión segura, cabeceras, `.env`, login Argon2id con límite de intentos (E7/E8) | `solucion/seguridad.php`, `solucion/login.php`, `solucion/logout.php` |
+| 1. Consultas | Todas preparadas; filtro por estado con parámetro y orden con lista blanca | `solucion/devoluciones.php`, `devolucion_cancelar.php`, `devolucion_resolver.php` |
+| 2. Entrada y salida | Línea del cliente (404), unidades y motivo (422 por campo), decisión en lista blanca; todo con `e()` | `solucion/devolucion_nueva.php` y el resto |
+| 3. CSRF y sesión | Token en todo POST (419); cancelar solo por POST (405) | todos los formularios, `seguridad.php` |
+| 4. Integridad | Aprobar en una transacción con `rollBack`; 409 si ya no está pendiente; restricciones con error traducido | `solucion/devolucion_resolver.php`, `bd/04_restricciones_devoluciones.sql` |
+| 5. Acceso | Propietario en ver y cancelar (404 + log); rol de la BD para resolver (403) | `solucion/devolucion_ver.php`, `devolucion_cancelar.php`, `seguridad.php` |
+| 6. Documentación | Modelo de amenazas, evidencias antes/después y fuentes | `SEGURIDAD.md` |
+
+---
+
 # Laboratorio UT6 · Seguridad e integridad de la información (0613 DWES)
 
 Mini-aplicación PHP 8.2+ con MySQL/MariaDB (XAMPP) y **vulnerabilidades a propósito** (`inicial/`) y su versión
